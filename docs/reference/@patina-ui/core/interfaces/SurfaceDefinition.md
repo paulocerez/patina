@@ -10,6 +10,15 @@
 
 ## Properties
 
+### aliases?
+
+> `optional` **aliases?**: `Record`\<`string`, [`Aliases`](../type-aliases/Aliases.md)\>
+
+Other words users use for nodes: `{ recentCalls: ["Anrufliste", "call log"] }`. Matched like
+labels, and listed for the model.
+
+***
+
 ### base
 
 > **base**: [`SurfaceSpec`](SurfaceSpec.md)

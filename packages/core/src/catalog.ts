@@ -1,4 +1,4 @@
-import { type Text, tx } from "./i18n.js";
+import { type Aliases, type Text, tx } from "./i18n.js";
 /**
  * The data catalog: read-only data sources the host already exposes, which users may compose
  * into new views. Generated as a draft by `patina scan`, reviewed and committed by developers.
@@ -36,6 +36,8 @@ export interface FieldDef {
   values?: string[];
   /** Human names for enum values. */
   valueLabels?: Record<string, Text>;
+  /** Other words users use for this field ("Anrufdauer", "call length"). */
+  aliases?: Aliases;
   /** ISO 4217 code, for currency fields. */
   currency?: string;
   /** Permission the user needs (checked against `ctx.permissions`) to be offered this field. */

@@ -4,6 +4,14 @@
 
 ## Properties
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this field ("Anrufdauer", "call length").
+
+***
+
 ### currency?
 
 > `optional` **currency?**: `string`

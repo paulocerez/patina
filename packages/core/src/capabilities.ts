@@ -3,7 +3,8 @@ import type { CollectionDef, SlotDef, TypeDef } from "./dsl.js";
 import { humanize } from "./dsl.js";
 import { listAnd, msg, tx } from "./i18n.js";
 import { type Manifest, nodeLabel } from "./manifest.js";
-import { identifierWords, mentions, mentionsAny } from "./text.js";
+import { nodeNames } from "./names.js";
+import { mentions, mentionsAny } from "./text.js";
 import type { CollectionItem, SurfaceSpec, Value } from "./types.js";
 import { formatValue } from "./values.js";
 
@@ -350,10 +351,8 @@ export function scopeCapabilities(
   text: string,
 ): { caps: Capabilities; scope: string[] } {
   const named = new Set<string>();
-  for (const id of Object.keys(spec.nodes)) {
-    const label = nodeLabel(m, spec, id);
-    if (mentionsAny(text, [label === id ? undefined : label, identifierWords(id)])) named.add(id);
-  }
+  for (const id of Object.keys(spec.nodes))
+    if (mentionsAny(text, nodeNames(m, spec, id))) named.add(id);
   for (const a of caps.arrange) if (mentions(text, a.label)) named.add(a.node);
   for (const s of caps.settings) if (mentions(text, s.label)) named.add(s.node);
   if (named.size === 0) return { caps, scope: [] };

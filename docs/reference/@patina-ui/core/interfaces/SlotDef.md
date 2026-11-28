@@ -21,6 +21,18 @@ Components that may live in this slot.
 
 ***
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
+#### Inherited from
+
+[`TypeMeta`](TypeMeta.md).[`aliases`](TypeMeta.md#aliases)
+
+***
+
 ### description?
 
 > `optional` **description?**: [`Text`](../type-aliases/Text.md)

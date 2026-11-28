@@ -1,5 +1,5 @@
 import { type Catalog, fieldLabel, offerableFields } from "./catalog.js";
-import type { Text } from "./i18n.js";
+import type { Aliases, Text } from "./i18n.js";
 import type { AggOp, QueryDef, QueryShape } from "./query.js";
 
 /**
@@ -14,10 +14,18 @@ export interface TypeMeta {
   label?: Text;
   /** Written for the model: what this prop does. */
   description?: Text;
+  /** Other words users use for this setting ("Zeitraum", "date filter"). */
+  aliases?: Aliases;
 }
 
 export type TypeDef =
-  | ({ kind: "enum"; values: string[]; labels?: Record<string, Text> } & TypeMeta)
+  | ({
+      kind: "enum";
+      values: string[];
+      labels?: Record<string, Text>;
+      /** Other words users use for a value: `{ today: ["heute", "Tagesansicht"] }`. */
+      valueAliases?: Record<string, Aliases>;
+    } & TypeMeta)
   | ({ kind: "int"; min: number; max: number } & TypeMeta)
   | ({ kind: "bool" } & TypeMeta)
   | ({ kind: "label"; maxLen: number } & TypeMeta)
@@ -39,6 +47,8 @@ export interface CollectionDef extends TypeMeta {
   keys: string[];
   /** Human names for keys ("revenue" → "Revenue"). Trusted host copy. */
   labels?: Record<string, Text>;
+  /** Other words users use for a key: `{ summary: ["Anrufzusammenfassung"] }`. */
+  keyAliases?: Record<string, Aliases>;
   reorder: boolean;
   hide: boolean;
   /** Extra per-item fields the user may set. */
@@ -85,8 +95,13 @@ export const RELATIVE_RANGE_LABELS: Record<RelativeRange, string> = {
 };
 
 export const t = {
-  enum: (values: string[], meta: TypeMeta & { labels?: Record<string, Text> } = {}) =>
-    ({ kind: "enum", values, ...meta }) as const satisfies TypeDef,
+  enum: (
+    values: string[],
+    meta: TypeMeta & {
+      labels?: Record<string, Text>;
+      valueAliases?: Record<string, Aliases>;
+    } = {},
+  ) => ({ kind: "enum", values, ...meta }) as const satisfies TypeDef,
   int: (range: { min: number; max: number }, meta: TypeMeta = {}) =>
     ({ kind: "int", ...range, ...meta }) as const satisfies TypeDef,
   bool: (meta: TypeMeta = {}) => ({ kind: "bool", ...meta }) as const satisfies TypeDef,

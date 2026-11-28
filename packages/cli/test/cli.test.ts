@@ -466,3 +466,71 @@ describe("scan: layered Express (routes → controller → service)", () => {
     expect(Object.values(scan.sources).map((s) => s.endpoint.path)).not.toContain("/api/calls/:id");
   });
 });
+
+describe("lint", () => {
+  const dir = fixture("lint");
+
+  it("lints the surfaces a file exports, and fails on warnings when asked", async () => {
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((s) => void out.push(String(s)));
+    expect(await main(["lint", "surfaces.ts", "--root", dir])).toBe(0);
+    const text = out.join("\n");
+    expect(text).toMatch(/overview \(surfaces\.ts\)/);
+    expect(text).toMatch(/Page\.range = "today": The value "today" has no label in de/);
+    expect(text).toMatch(/1 surface\(s\): 1 warning\(s\)/);
+    expect(await main(["lint", "surfaces.ts", "--root", dir, "--fail-on", "warning"])).toBe(1);
+  });
+
+  it("reports JSON and explains a missing file", async () => {
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((s) => void out.push(String(s)));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await main(["lint", "surfaces.ts", "--root", dir, "--format", "json"])).toBe(0);
+    expect(JSON.parse(out.at(-1) as string).surfaces[0].findings[0]).toMatchObject({
+      rule: "enum-value-label",
+    });
+    expect(await main(["lint", "nope.ts", "--root", dir])).toBe(1);
+    expect(String(err.mock.calls.at(-1)?.[0])).toMatch(/no such file/);
+  });
+});
+
+describe("evals export", () => {
+  it("appends new cases from the request log, once", async () => {
+    const { memoryStorage } = await import("@patina-ui/server");
+    const storage = memoryStorage();
+    const at = new Date().toISOString();
+    await storage.logRequest?.({
+      id: "r1",
+      at,
+      surfaceId: "overview",
+      userId: "u1",
+      tenantId: "t1",
+      prompt: "Standard-Zeitraum auf Heute",
+      outcome: "refused",
+      reason: "missing_value",
+      source: "model",
+      message: "Geht nicht.",
+      proposalId: null,
+      model: "m",
+      latencyMs: 1,
+      modelCalls: 2,
+      detail: { node: "page", wanted: "today", locale: "de" },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "patina-evals-"));
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((s) => void out.push(String(s)));
+    const args = ["evals", "export", "--root", dir, "--out", "evals/log.jsonl"];
+    expect(await main(args, { storage })).toBe(0);
+    const lines = readFileSync(join(dir, "evals/log.jsonl"), "utf8").trim().split("\n");
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0] as string)).toMatchObject({
+      from: "refused",
+      locale: "de",
+      expect: { kind: "refusal", category: "missing_value" },
+    });
+    expect(out.join("\n")).toMatch(/\+1 \(0 applied, 0 rescued, 1 refused/);
+    expect(await main(args, { storage })).toBe(0);
+    expect(readFileSync(join(dir, "evals/log.jsonl"), "utf8").trim().split("\n")).toHaveLength(1);
+    expect(out.at(-1)).toMatch(/^0 new case/);
+  });
+});

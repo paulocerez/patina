@@ -13,6 +13,18 @@ from these types cannot open those doors even by mistake.
 
 ## Properties
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
+#### Inherited from
+
+[`TypeMeta`](TypeMeta.md).[`aliases`](TypeMeta.md#aliases)
+
+***
+
 ### description?
 
 > `optional` **description?**: [`Text`](../type-aliases/Text.md)
@@ -36,6 +48,14 @@ Written for the model: what this prop does.
 > **item**: `Record`\<`string`, [`ScalarTypeDef`](../type-aliases/ScalarTypeDef.md)\>
 
 Extra per-item fields the user may set.
+
+***
+
+### keyAliases?
+
+> `optional` **keyAliases?**: `Record`\<`string`, [`Aliases`](../type-aliases/Aliases.md)\>
+
+Other words users use for a key: `{ summary: ["Anrufzusammenfassung"] }`.
 
 ***
 

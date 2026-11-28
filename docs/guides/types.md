@@ -11,12 +11,19 @@ last argument is always optional metadata: `{ label?, description? }`.
 
 ## Scalars
 
-### `t.enum(values, { labels? })`
+### `t.enum(values, { labels?, valueAliases? })`
 
 ```ts
 density: t.enum(["compact", "comfortable"], { label: "Row density" });
 status: t.enum(["all", "noShow"], { labels: { noShow: "No-show" } }); // names for previews
+range: t.enum(["today", "last7days"], {
+  labels: { today: { de: "Heute", en: "Today" } },
+  valueAliases: { today: { de: ["Tagesansicht"] } }, // other words users use
+});
 ```
+
+Every type also takes `aliases` (other words for the setting itself). See
+[Aliases](define-a-surface.md#aliases-your-users-own-words).
 
 ### `t.int({ min, max })`
 
@@ -82,6 +89,7 @@ Items of a component, such as table columns.
 columns: t.collection({
   keys: ["date", "customer", "total"], // every key that may exist
   labels: { date: "Date", customer: "Customer" }, // names for previews and the model
+  keyAliases: { customer: ["client", "buyer"] }, // other words users use
   reorder: true,
   hide: true,
   item: { label: t.label({ maxLen: 30 }, { label: "Heading" }) }, // extra per-item fields

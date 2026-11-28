@@ -770,6 +770,7 @@ export function createPatinaHandler<Ctx extends PatinaContext>(options: PatinaHa
       model: proposal.model,
       latencyMs: null,
       modelCalls: null,
+      detail: { locale: av.locale },
     });
     return state(manifest, after, av);
   }
@@ -915,7 +916,8 @@ export function createPatinaHandler<Ctx extends PatinaContext>(options: PatinaHa
                 : response.kind === "clarify"
                   ? response.question
                   : null,
-            detail: meta.detail ?? null,
+            // The user's language, so the request can be replayed as an eval case.
+            detail: { ...(meta.detail ?? {}), locale: av.locale },
             proposalId: response.kind === "proposal" ? response.proposalId : null,
             latencyMs: ms(),
             modelCalls: meta.modelCalls,

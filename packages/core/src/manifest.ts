@@ -1,6 +1,6 @@
 import { type Catalog, restrictCatalog } from "./catalog.js";
 import { type CollectionDef, isListType, type SlotDef, type TypeDef } from "./dsl.js";
-import { type Text, tx } from "./i18n.js";
+import { type Aliases, type Text, tx } from "./i18n.js";
 import type { Migration } from "./migrate.js";
 import type { NodeId, SpecNode, SurfaceSpec, Value } from "./types.js";
 import { checkValue } from "./values.js";
@@ -16,6 +16,8 @@ export interface ComponentDef {
 
 export interface PresetDef {
   label: Text;
+  /** Other words users use for it ("Tortendiagramm", "pie"). */
+  aliases?: Aliases;
   description?: Text;
   node: { component: string; props: Record<string, Value> };
 }
@@ -51,6 +53,11 @@ export interface SurfaceDefinition<Ctx = unknown> {
   description?: Text;
   /** Human names for nodes ("appointments" → "Appointments table"). */
   labels?: Record<NodeId, Text>;
+  /**
+   * Other words users use for nodes: `{ recentCalls: ["Anrufliste", "call log"] }`. Matched like
+   * labels, and listed for the model.
+   */
+  aliases?: Record<NodeId, Aliases>;
   components: Record<string, ComponentDef>;
   presets?: Record<string, PresetDef>;
   /** Narrows the manifest for one request. Called with the host's request context. */
@@ -62,8 +69,9 @@ export interface SurfaceDefinition<Ctx = unknown> {
 }
 
 export interface Manifest<Ctx = unknown>
-  extends Required<Omit<SurfaceDefinition<Ctx>, "restrict" | "catalog">> {
+  extends Required<Omit<SurfaceDefinition<Ctx>, "restrict" | "catalog" | "aliases">> {
   catalog?: Catalog;
+  aliases?: Record<NodeId, Aliases>;
   restrict?(ctx: Ctx): Restriction | Promise<Restriction>;
   /** Set on manifests returned by `restrictManifest`. */
   restriction?: Restriction;
@@ -169,6 +177,19 @@ function checkManifest(m: Manifest<unknown>): string[] {
       }
     }
   }
+  for (const id of Object.keys(m.aliases ?? {}))
+    if (!base.nodes[id]) out.push(`aliases: node "${id}" does not exist`);
+  for (const [name, comp] of Object.entries(m.components))
+    for (const [prop, def] of Object.entries(comp.props)) {
+      if (def.kind === "enum")
+        for (const v of Object.keys(def.valueAliases ?? {}))
+          if (!def.values.includes(v))
+            out.push(`${name}.${prop} valueAliases: "${v}" is not one of its values`);
+      if (def.kind === "collection")
+        for (const k of Object.keys(def.keyAliases ?? {}))
+          if (!def.keys.includes(k))
+            out.push(`${name}.${prop} keyAliases: "${k}" is not one of its keys`);
+    }
   return out;
 }
 

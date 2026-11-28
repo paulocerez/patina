@@ -95,7 +95,7 @@ it("every case in the shipped eval set is valid against the demo surface", () =>
     let spec = resolve(m, []).spec;
     for (const ops of c.history ?? []) spec = apply(m, spec, ops).spec;
     if (c.expect.kind === "patch")
-      for (const ops of [c.expect.ops, ...(c.expect.alternatives ?? [])])
+      for (const ops of [c.expect.ops ?? [], ...(c.expect.alternatives ?? [])])
         expect(apply(m, spec, ops).skipped, c.id).toEqual([]);
   }
 });

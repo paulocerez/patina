@@ -35,7 +35,10 @@ export function dataBlocks(catalog: Catalog) {
       description:
         "A line or bar chart: one number per group (a category, or dates by day/week/month).",
       props: {
-        kind: t.enum(["bar", "line"], { label: msgText("chartType") }),
+        kind: t.enum(["bar", "line"], {
+          label: msgText("chartType"),
+          labels: { bar: msgText("chartBar"), line: msgText("chartLine") },
+        }),
         query: t.query(catalog, { shape: "series" }, { label: msgText("data") }),
       },
     },

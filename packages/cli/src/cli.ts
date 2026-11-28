@@ -24,6 +24,7 @@ import { checkRepo, renderMarkdown, type Severity } from "./check.js";
 import { renderBlocks } from "./generate/blocks.js";
 import { renderCatalog } from "./generate/catalog.js";
 import { renderFetch } from "./generate/fetch.js";
+import { lintFiles } from "./lint.js";
 import { scanRepo } from "./scan/index.js";
 
 const HELP = `patina: set up and maintain Patina's data catalog and data blocks
@@ -41,10 +42,25 @@ Usage:
   patina check [--root .] [--out patina] [--format markdown|json] [--fail-on breaking|changed|info|never]
       Report API and design changes that affect the catalog (what the GitHub Action runs).
 
+  patina lint <surfaces.ts>… [--root .] [--locale de,en] [--format text|json] [--fail-on warning|info|never]
+      Lint the surfaces those files export: labels missing in your users' languages (an enum
+      value without a German label is invisible to a German prompt), fields marked sensitive that
+      users already see, columns that could come from the catalog, aliases that clash.
+      TypeScript files are loaded with the project's tsx. Default --fail-on never.
+
   patina insights [--database-url $DATABASE_URL] [--since 30d] [--until <date>] [--tenant <id>]
                   [--surface <id>] [--format markdown|json]
       What customers asked for, what was applied, and what couldn't be done and why, from the
       request log in your Postgres database (needs the pg package).
+
+  patina evals export [--database-url $DATABASE_URL] [--since 30d] [--surface <id>] [--tenant <id>]
+                      [--out evals/from-log.jsonl] [--include applied,rescued,refused,answered]
+                      [--max 200] [--no-redact]
+      Turn real requests from the request log into eval cases: applied changes (expect the same
+      ops), refusals the guard overrode (a model mistake, replayed in CI), refusals (review
+      them) and answered questions. Appends new cases to --out (one file per surface when
+      there are several); prompts are redacted, user and tenant ids are never written.
+      Run them with runEval from @patina-ui/server/eval.
 
   patina followups [--database-url $DATABASE_URL] [--since 7d] [--surface <id>] [--dry-run]
                    [--linear-team <team id>] [--linear-label <label id>]… [--linear-state <state id>]
@@ -150,6 +166,9 @@ export async function main(
       until: { type: "string" },
       tenant: { type: "string" },
       surface: { type: "string" },
+      locale: { type: "string" },
+      include: { type: "string" },
+      "no-redact": { type: "boolean", default: false },
     },
   });
   const root = resolve(values.root as string);
@@ -225,6 +244,95 @@ with dataBlocks(catalog), and commit ${out}/. See docs/guides/data-views.md.`);
             ? report.counts.breaking + report.counts.changed
             : report.counts.breaking;
     return failing > 0 ? 1 : 0;
+  }
+
+  if (command === "lint") {
+    if (!positionals.length) {
+      console.error("Usage: patina lint <file that exports your surfaces>… [--locale de,en]");
+      return 1;
+    }
+    const locales = values.locale
+      ?.split(",")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const run = await lintFiles(positionals, root, locales?.length ? { locales } : {});
+    const all = run.surfaces.flatMap((s) => s.findings);
+    if (values.format === "json") console.log(JSON.stringify(run, null, 2));
+    else {
+      const { renderLint } = await import("@patina-ui/core");
+      for (const s of run.surfaces)
+        console.log(`${renderLint(s.findings, `${s.id} (${s.file})`)}\n`);
+      for (const e of run.errors) console.error(e);
+      const w = all.filter((f) => f.severity === "warning").length;
+      console.log(`${run.surfaces.length} surface(s): ${w} warning(s), ${all.length - w} info.`);
+    }
+    if (run.errors.length) return 1;
+    const failOn = (values["fail-on"] === "breaking" ? "never" : values["fail-on"]) as string;
+    const failing =
+      failOn === "info"
+        ? all.length
+        : failOn === "warning"
+          ? all.filter((f) => f.severity === "warning").length
+          : 0;
+    return failing ? 1 : 0;
+  }
+
+  if (command === "evals" && positionals[0] === "export") {
+    const db = await openStorage(deps, values["database-url"]);
+    if (!db) return 1;
+    try {
+      const { exportEvalCases } = await import("@patina-ui/server/eval");
+      const include = values.include
+        ?.split(",")
+        .map((x) => x.trim())
+        .filter(Boolean) as ("applied" | "rescued" | "refused" | "answered" | "clarified")[];
+      const { cases, considered } = await exportEvalCases(db.storage, {
+        since: parseSince((values.since as string | undefined) ?? "30d"),
+        ...(values.until ? { until: new Date(values.until).toISOString() } : {}),
+        ...(values.surface ? { surfaceId: values.surface } : {}),
+        ...(values.tenant ? { tenantId: values.tenant } : {}),
+        ...(include?.length ? { include } : {}),
+        ...(values.max ? { max: Number(values.max) } : {}),
+        ...(values["no-redact"] ? { redact: false as const } : {}),
+      });
+      const out = (values.out === "patina" ? "evals/from-log.jsonl" : values.out) as string;
+      const surfaces = [...new Set(cases.map((c) => c.surface))];
+      let added = 0;
+      for (const surface of surfaces) {
+        const file = resolve(
+          root,
+          surfaces.length > 1 ? out.replace(/(\.jsonl)?$/, `.${surface}.jsonl`) : out,
+        );
+        const existing = existsSync(file)
+          ? readFileSync(file, "utf8")
+              .split("\n")
+              .filter((l) => l.trim())
+          : [];
+        const known = new Set(
+          existing.map((l) => {
+            try {
+              return (JSON.parse(l) as { id?: string }).id;
+            } catch {
+              return undefined;
+            }
+          }),
+        );
+        const fresh = cases.filter((c) => c.surface === surface && !known.has(c.id));
+        if (!fresh.length) continue;
+        write(file, `${[...existing, ...fresh.map((c) => JSON.stringify(c))].join("\n")}\n`);
+        added += fresh.length;
+        const by = (k: string) => fresh.filter((c) => c.from === k).length;
+        console.log(
+          `${file}: +${fresh.length} (${by("applied")} applied, ${by("rescued")} rescued, ${by("refused")} refused, ${by("answered") + by("clarified")} other)`,
+        );
+      }
+      console.log(
+        `${added} new case(s) from ${considered} logged request(s). Review the refused ones before committing.`,
+      );
+      return 0;
+    } finally {
+      await db.close();
+    }
   }
 
   if (command === "insights") {

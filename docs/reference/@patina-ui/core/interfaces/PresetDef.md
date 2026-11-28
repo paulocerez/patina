@@ -4,6 +4,14 @@
 
 ## Properties
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for it ("Tortendiagramm", "pie").
+
+***
+
 ### description?
 
 > `optional` **description?**: [`Text`](../type-aliases/Text.md)
