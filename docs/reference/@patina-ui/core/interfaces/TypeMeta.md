@@ -14,6 +14,14 @@ from these types cannot open those doors even by mistake.
 
 ## Properties
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
+***
+
 ### description?
 
 > `optional` **description?**: [`Text`](../type-aliases/Text.md)

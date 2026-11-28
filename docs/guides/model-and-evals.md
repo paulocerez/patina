@@ -156,3 +156,41 @@ answer, it tests that Patina catches it; without, it tests the model.
 ```ts
 const { summary } = await runEval(cases, { surface: orders, contexts, scripted: true });
 ```
+
+### Eval cases from your request log
+
+Real users are the best source of cases. `patina evals export` turns the request log into eval
+cases, so your eval set grows from production instead of from guesses:
+
+```sh
+npx patina evals export --database-url "$DATABASE_URL" --since 30d   # appends to evals/from-log.jsonl
+npx patina evals export --surface orders --include applied,rescued --out evals/orders.jsonl
+```
+
+| `from`                         | What happened                                                      | The case expects                   | `script` (replayed in CI)  |
+| ------------------------------ | ------------------------------------------------------------------ | ---------------------------------- | -------------------------- |
+| `applied`                      | the user applied the proposal                                      | the same change (ops from history) | the applied change         |
+| `rescued`                      | the model refused something allowed; the refusal guard proposed it | a proposal                         | the model's refusal, twice |
+| `refused`                      | the model refused (review these: should it have worked?)           | the same category and detail       | the refusal, twice         |
+| `answered`                     | the user asked what is possible                                    | an answer                          | (none needed)              |
+| `clarified` (with `--include`) | the model asked back                                               | a question (or a proposal)         | none: needs the model      |
+
+Each case keeps the user's language and the changes they had saved at the time (`history`), and
+the thread when it answered a question. Prompts are redacted (emails, numbers, links; `--no-redact`
+keeps them); user and tenant ids are never written. Ids are stable, so running it again only
+appends new requests. With several surfaces, it writes one file per surface.
+
+Run the file twice: with `scripted: true` in CI (free; it catches manifest changes that break
+what users already did, and guard regressions), and against the real model before a release.
+Review the `refused` cases before committing: if one should work, change `expect` to a patch
+and fix the manifest (often a missing label or an alias).
+
+```ts
+import { exportEvalCases, runEval } from "@patina-ui/server/eval";
+
+const { cases } = await exportEvalCases(storage, {
+  since: "2026-11-01T00:00:00Z",
+  surfaceId: "orders",
+});
+const { summary } = await runEval(cases, { surface: orders, contexts, scripted: true });
+```

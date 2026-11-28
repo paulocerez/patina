@@ -2,6 +2,10 @@
 
 # Interface: EvalCase
 
+## Extended by
+
+- [`ExportedCase`](ExportedCase.md)
+
 ## Properties
 
 ### accept?
@@ -14,7 +18,7 @@ Other outcomes that also count as a pass (e.g. refusal for an ambiguous prompt).
 
 ### expect
 
-> **expect**: \{ `alternatives?`: [`Op`](../../../core/type-aliases/Op.md)[][]; `kind`: `"patch"`; `ops`: [`Op`](../../../core/type-aliases/Op.md)[]; \} \| \{ `category?`: `string`; `detail?`: \{ `node?`: `string`; `wanted?`: `string`; \}; `kind`: `"refusal"`; \} \| \{ `kind`: `"clarify"`; `optionsMax?`: `number`; `optionsMin?`: `number`; \} \| \{ `kind`: `"answer"`; `mentions?`: `string`[]; \}
+> **expect**: \{ `alternatives?`: [`Op`](../../../core/type-aliases/Op.md)[][]; `kind`: `"patch"`; `ops?`: [`Op`](../../../core/type-aliases/Op.md)[]; \} \| \{ `category?`: `string`; `detail?`: \{ `node?`: `string`; `wanted?`: `string`; \}; `kind`: `"refusal"`; \} \| \{ `kind`: `"clarify"`; `optionsMax?`: `number`; `optionsMin?`: `number`; \} \| \{ `kind`: `"answer"`; `mentions?`: `string`[]; \}
 
 For "patch": ops whose *result* the model's patch must reproduce.
 
@@ -22,7 +26,7 @@ For "patch": ops whose *result* the model's patch must reproduce.
 
 ##### Type Literal
 
-\{ `alternatives?`: [`Op`](../../../core/type-aliases/Op.md)[][]; `kind`: `"patch"`; `ops`: [`Op`](../../../core/type-aliases/Op.md)[]; \}
+\{ `alternatives?`: [`Op`](../../../core/type-aliases/Op.md)[][]; `kind`: `"patch"`; `ops?`: [`Op`](../../../core/type-aliases/Op.md)[]; \}
 
 ##### alternatives?
 
@@ -34,9 +38,11 @@ Other op lists that are also correct (e.g. using an existing preset instead).
 
 > **kind**: `"patch"`
 
-##### ops
+##### ops?
 
-> **ops**: [`Op`](../../../core/type-aliases/Op.md)[]
+> `optional` **ops?**: [`Op`](../../../core/type-aliases/Op.md)[]
+
+Leave out to accept any valid proposal (e.g. cases exported from the request log).
 
 ***
 
@@ -156,6 +162,14 @@ The user's language (sent as x-patina-locale), e.g. "de".
 
 Raw model outputs, one per call, for `runEval(…, { scripted: true })`: replays a model's
 answers (good or bad) to test what Patina does with them, without an API key.
+
+***
+
+### surface?
+
+> `optional` **surface?**: `string`
+
+The surface the case is for. runEval fails a case meant for another surface.
 
 ***
 

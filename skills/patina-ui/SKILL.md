@@ -50,10 +50,11 @@ npm i -D @patina-ui/cli
 7. **Node IDs and keys are permanent.** Stored patches refer to them. To rename one, bump
    `version` and `base.baseVersion` together and add a migration (`migrations.renameKey`,
    `renameProp`, `renameNode`). Never reuse a key for something else.
-8. **Match the app's language.** If the app is localized, pass `locale` to `<PatinaProvider>`
+8. **Match the app's language, and label every value in it.** If the app is localized, pass `locale` to `<PatinaProvider>`
    (e.g. `i18n.language`), and give user-visible labels per language:
-   `label: { en: "Orders", de: "Bestellungen" }`. English and German are built in. Write
-   `description`s in English, since only the model reads them.
+   `label: { en: "Orders", de: "Bestellungen" }`. **Enum values too** (`labels: { today: { de:
+   "Heute" } }`): users write the word they see, and an unlabelled value gets refused. English and
+   German are built in. Write `description`s in English, since only the model reads them.
 9. **Don't put secrets in descriptions or labels.** The model sees them and can paraphrase them
    to users.
 10. **Data views read only existing GET endpoints.** In the catalog:
@@ -73,7 +74,9 @@ npm i -D @patina-ui/cli
     refusal guard catches most of these (insights list them as `rescued:…`), but each one means
     a description, label or value is unclear to the model. Put the prompt in an eval set
     (`runEval` from `@patina-ui/server/eval`; with `script` for the model's wrong answer, it
-    runs in CI without an API key) and fix the manifest wording.
+    runs in CI without an API key) and fix the manifest wording: a missing label, or an
+    **alias** for the word the user wrote (`aliases`, `valueAliases`, `keyAliases`).
+    `npx patina evals export` builds these cases from the request log.
 12. **Keep the footprint small.** Aim for a handful of files in a first integration:
    - **Existing page: use the hooks, not `<Surface>`.** `useSlot` / `useCollection` /
      `useSurfaceProp` keep the page's JSX and data flow. Don't split the page into components
@@ -381,8 +384,10 @@ Ready-made integrations (use these rather than hand-rolling, and match what the 
 ## Verify before you finish
 
 1. **Typecheck and build** the app.
-2. **The page looks exactly as before** (rule 5). Compare it with the pre-Patina version.
-3. **Run the flow end to end without API costs**, using `scriptedModel` from
+2. **Lint the manifest:** `npx patina lint <file with your surfaces> --locale <your languages>`.
+   Fix every warning (labels in each language, aliases that clash) and read the tips.
+3. **The page looks exactly as before** (rule 5). Compare it with the pre-Patina version.
+4. **Run the flow end to end without API costs**, using `scriptedModel` from
    `@patina-ui/server/testing`:
 
    ```ts
@@ -409,15 +414,15 @@ Ready-made integrations (use these rather than hand-rolling, and match what the 
    | reorder                                 | `{ op: "move", node, prop, key, position: "before" \| "after" \| "start" \| "end", anchor: "<sibling key>" or "" }` |
    | add a preset                            | `{ op: "insert", node, prop, preset, position, anchor, props? }`                                                    |
    | remove what a user added                | `{ op: "remove", node, prop, key }`                                                                                 |
-4. **A refusal works:** a request outside the manifest (e.g. "delete all orders") shows a
+5. **A refusal works:** a request outside the manifest (e.g. "delete all orders") shows a
    readable message and changes nothing.
-5. **Restricted things stay hidden:** a user without permission doesn't get restricted
+6. **Restricted things stay hidden:** a user without permission doesn't get restricted
    columns in `GET /api/patina/surfaces/<id>`.
-6. **A question is answered:** "what can I change here?" (in the app's language) returns
+7. **A question is answered:** "what can I change here?" (in the app's language) returns
    `kind: "answer"` listing the page's options, without a model call.
-7. **Undo is one step per click:** double-click `<UndoButton>`; one change is undone. `<RedoButton>`
+8. **Undo is one step per click:** double-click `<UndoButton>`; one change is undone. `<RedoButton>`
    brings it back.
-8. **With `ANTHROPIC_API_KEY` set,** try 5–10 real prompts. Add the ones users will type to an
+9. **With `ANTHROPIC_API_KEY` set,** try 5–10 real prompts. Add the ones users will type to an
    eval set (`runEval` from `@patina-ui/server/eval`). Any refusal of something the manifest
    allows goes in too (rule 11).
 

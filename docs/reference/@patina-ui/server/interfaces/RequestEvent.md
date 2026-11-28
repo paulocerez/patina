@@ -22,8 +22,9 @@ Structured detail, for grouping and counting without reading prompts:
 - refusals: `{ node, component, wanted, field? }` (e.g. node "recentCalls", wanted "summary";
   `field` when the catalog has the field but it is sensitive or restricted),
 - replies to a clarifying question: `thread: { prompt, question }`,
-- answers: `scope` (the parts of the page asked about).
-Null when there is nothing to add. Older adapters may omit it.
+- answers: `scope` (the parts of the page asked about),
+- every request and apply: `locale`, the user's language.
+Null on older rows and on host errors. Older adapters may omit it.
 
 ***
 

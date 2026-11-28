@@ -15,7 +15,7 @@ import {
   type SourceDef,
   WEEKDAYS,
 } from "./catalog.js";
-import { type MessageKey, msg, type Text, tx } from "./i18n.js";
+import { type Aliases, type MessageKey, msg, type Text, tx } from "./i18n.js";
 
 export type AggOp = "count" | "sum" | "avg" | "min" | "max";
 export type Bucket = "day" | "week" | "month";
@@ -44,6 +44,7 @@ export interface QueryDef {
   shape: QueryShape;
   aggregations: AggOp[];
   label?: Text;
+  aliases?: Aliases;
   description?: Text;
 }
 

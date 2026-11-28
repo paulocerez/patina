@@ -3,6 +3,9 @@
  * @packageDocumentation
  * @module @patina-ui/server/eval
  */
+export type { ExportEvalOptions, ExportedCase, ExportKind } from "./evalexport.js";
+export { exportEvalCases } from "./evalexport.js";
+
 /**
  * Eval runner: measures how well a model turns prompts into the right patches for a surface.
  * Each case runs through the real handler (restriction, validation, the repair round-trip),
@@ -36,7 +39,8 @@ export interface EvalCase {
   expect:
     | {
         kind: "patch";
-        ops: Op[];
+        /** Leave out to accept any valid proposal (e.g. cases exported from the request log). */
+        ops?: Op[];
         /** Other op lists that are also correct (e.g. using an existing preset instead). */
         alternatives?: Op[][];
       }
@@ -59,6 +63,8 @@ export interface EvalCase {
         /** Labels the answer must mention (e.g. column names). */
         mentions?: string[];
       };
+  /** The surface the case is for. runEval fails a case meant for another surface. */
+  surface?: string;
   /** The question this prompt answers: sent as `thread`, like the React client does. */
   thread?: { prompt: string; question: string };
   /**
@@ -148,6 +154,8 @@ async function runCase<Ctx extends PatinaContext>(
   const ctx = o.contexts[userName];
   const base = { id: c.id, prompt: c.prompt, expected: c.expect.kind, calls: 0, ms: 0 };
   if (!ctx) return { ...base, got: "error", pass: false, detail: `unknown user "${userName}"` };
+  if (c.surface && c.surface !== o.surface.id)
+    return { ...base, got: "error", pass: false, detail: `case is for surface "${c.surface}"` };
 
   const storage = memoryStorage();
   const key = {
@@ -241,7 +249,7 @@ async function runCase<Ctx extends PatinaContext>(
       return { ...result, pass: false, detail: `expected ${c.expect.kind}, got ${got}: ${said}` };
     const fail = checkKind(c, r, event);
     if (fail) return { ...result, pass: false, detail: `${fail}: ${said}` };
-    if (got !== "patch" || c.expect.kind !== "patch" || r.kind !== "proposal")
+    if (got !== "patch" || c.expect.kind !== "patch" || r.kind !== "proposal" || !c.expect.ops)
       return { ...result, pass: true, detail: said };
 
     const m = restrictManifest(o.surface as Manifest<unknown>, {

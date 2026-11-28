@@ -83,8 +83,9 @@ export interface RequestEvent {
    * - refusals: `{ node, component, wanted, field? }` (e.g. node "recentCalls", wanted "summary";
    *   `field` when the catalog has the field but it is sensitive or restricted),
    * - replies to a clarifying question: `thread: { prompt, question }`,
-   * - answers: `scope` (the parts of the page asked about).
-   * Null when there is nothing to add. Older adapters may omit it.
+   * - answers: `scope` (the parts of the page asked about),
+   * - every request and apply: `locale`, the user's language.
+   * Null on older rows and on host errors. Older adapters may omit it.
    */
   detail?: RequestDetail | null;
 }
@@ -97,6 +98,8 @@ export interface RequestDetail {
   field?: { source: string; field: string; privacy: "never" | "restricted" | "display" } | null;
   thread?: { prompt: string; question: string } | null;
   scope?: string[];
+  /** The user's language (en, de), recorded with every request and apply. */
+  locale?: string;
 }
 
 export interface RequestFilter {

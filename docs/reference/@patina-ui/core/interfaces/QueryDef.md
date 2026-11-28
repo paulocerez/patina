@@ -10,6 +10,12 @@
 
 ***
 
+### aliases?
+
+> `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+***
+
 ### catalog
 
 > **catalog**: [`Catalog`](Catalog.md)

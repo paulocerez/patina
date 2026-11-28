@@ -18,6 +18,12 @@
 
 #### Returns
 
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
 ##### description?
 
 > `readonly` `optional` **description?**: [`Text`](../type-aliases/Text.md)
@@ -67,6 +73,12 @@ field of a catalog source (fields missing from the base spec appear hidden by de
 
 #### Returns
 
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
 ##### description?
 
 > `readonly` `optional` **description?**: [`Text`](../type-aliases/Text.md)
@@ -86,6 +98,10 @@ Short human name, used in previews and error messages ("Rows per page").
 ##### labels?
 
 > `readonly` `optional` **labels?**: `Record`\<`string`, [`Text`](../type-aliases/Text.md)\>
+
+##### valueAliases?
+
+> `readonly` `optional` **valueAliases?**: `Record`\<`string`, [`Aliases`](../type-aliases/Aliases.md)\>
 
 ##### values
 
@@ -112,6 +128,12 @@ Short human name, used in previews and error messages ("Rows per page").
 [`TypeMeta`](../interfaces/TypeMeta.md) = `{}`
 
 #### Returns
+
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
 
 ##### description?
 
@@ -155,6 +177,12 @@ Short human name, used in previews and error messages ("Rows per page").
 
 #### Returns
 
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
 ##### description?
 
 > `readonly` `optional` **description?**: [`Text`](../type-aliases/Text.md)
@@ -190,6 +218,12 @@ Short human name, used in previews and error messages ("Rows per page").
 [`TypeMeta`](../interfaces/TypeMeta.md) = `{}`
 
 #### Returns
+
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
 
 ##### description?
 
@@ -258,6 +292,12 @@ A view over a catalog source, for data blocks. `shape` is "rows" (pick fields),
 
 #### Returns
 
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
+
 ##### allowed
 
 > **allowed**: (`"today"` \| `"yesterday"` \| `"thisWeek"` \| `"lastWeek"` \| `"thisMonth"` \| `"lastMonth"` \| `"last7Days"` \| `"last30Days"` \| `"last90Days"` \| `"thisYear"`)[]
@@ -307,6 +347,12 @@ Short human name, used in previews and error messages ("Rows per page").
 [`TypeMeta`](../interfaces/TypeMeta.md) = `{}`
 
 #### Returns
+
+##### aliases?
+
+> `readonly` `optional` **aliases?**: [`Aliases`](../type-aliases/Aliases.md)
+
+Other words users use for this setting ("Zeitraum", "date filter").
 
 ##### description?
 

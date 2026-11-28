@@ -7,6 +7,20 @@
 /** A host-provided text: one string, or one per language ({ en: "Calls", de: "Anrufe" }). */
 export type Text = string | Readonly<Record<string, string>>;
 
+/**
+ * Other words users use for something, in any language: `["Anrufzusammenfassung", "summary"]`,
+ * or per language: `{ de: ["Kurzzusammenfassung"], en: ["recap"] }`. Patina matches prompts
+ * against them (as it does labels) and tells the model about them.
+ */
+export type Aliases = readonly string[] | Readonly<Record<string, readonly string[]>>;
+
+/** Every alias, from all languages (users mix languages), without duplicates. */
+export function aliasList(a: Aliases | undefined): string[] {
+  if (!a) return [];
+  const all = Array.isArray(a) ? a : Object.values(a as Record<string, readonly string[]>).flat();
+  return [...new Set(all.map((x) => x.trim()).filter(Boolean))];
+}
+
 /** German uses the formal "Sie", as is usual in business software. */
 export const SUPPORTED_LOCALES = ["en", "de"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -212,6 +226,8 @@ const en = {
   blockChart: () => "Chart",
   blockStat: () => "Number card",
   chartType: () => "Chart type",
+  chartBar: () => "Bars",
+  chartLine: () => "Line",
   data: () => "Data",
   loading: () => "Loading…",
   unavailable: () => "This data isn't available to you.",
@@ -386,6 +402,8 @@ const de: Catalog = {
   blockChart: () => "Diagramm",
   blockStat: () => "Kennzahl",
   chartType: () => "Diagrammtyp",
+  chartBar: () => "Balken",
+  chartLine: () => "Linie",
   data: () => "Daten",
   loading: () => "Wird geladen…",
   unavailable: () => "Diese Daten sind für Sie nicht verfügbar.",

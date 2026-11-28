@@ -4,7 +4,7 @@
 
 ## Extends
 
-- `Required`\<`Omit`\<[`SurfaceDefinition`](SurfaceDefinition.md)\<`Ctx`\>, `"restrict"` \| `"catalog"`\>\>
+- `Required`\<`Omit`\<[`SurfaceDefinition`](SurfaceDefinition.md)\<`Ctx`\>, `"restrict"` \| `"catalog"` \| `"aliases"`\>\>
 
 ## Type Parameters
 
@@ -13,6 +13,12 @@
 `Ctx` = `unknown`
 
 ## Properties
+
+### aliases?
+
+> `optional` **aliases?**: `Record`\<`string`, [`Aliases`](../type-aliases/Aliases.md)\>
+
+***
 
 ### base
 

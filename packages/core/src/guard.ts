@@ -9,8 +9,9 @@
 import { fieldLabel, fieldPrivacy, offerableFields } from "./catalog.js";
 import { type CollectionDef, humanize, type SlotDef, type TypeDef } from "./dsl.js";
 import { validate } from "./engine.js";
-import { msg, type Text, tx } from "./i18n.js";
+import { aliasList, msg, tx } from "./i18n.js";
 import { type Manifest, nodeLabel } from "./manifest.js";
+import { itemNames, nodeNames, propNames, valueNames } from "./names.js";
 import { identifierWords, mentions, mentionsAny, normalizeText } from "./text.js";
 import type { CollectionItem, NodeId, Op, SurfaceSpec, Value } from "./types.js";
 import { formatValue } from "./values.js";
@@ -39,22 +40,10 @@ const MAX_OPTIONS = 6;
 
 type SettingDef = Extract<TypeDef, { kind: "enum" | "relativeDateRange" }>;
 
-/** Names the user might use for a text: their locale, English, and the raw key. */
-function names(m: Manifest<unknown>, t: Text | undefined, key?: string): string[] {
-  const out = [tx(t, m.locale), tx(t, "en"), key ? identifierWords(key) : undefined];
-  return [...new Set(out.filter((x): x is string => !!x))];
-}
-
 function settingValues(def: SettingDef): Value[] {
   return def.kind === "enum"
     ? def.values
     : def.allowed.map((r) => ({ relative: r }) as unknown as Value);
-}
-
-function valueNames(m: Manifest<unknown>, def: SettingDef, v: Value): string[] {
-  const raw = def.kind === "enum" ? String(v) : String((v as { relative: string }).relative);
-  const out = [formatValue(def, v, m.locale), formatValue(def, v, "en"), identifierWords(raw)];
-  return [...new Set(out)];
 }
 
 const same = (a: Value | undefined, b: Value | undefined) =>
@@ -77,8 +66,7 @@ export function mentionedNodes(m: Manifest<unknown>, spec: SurfaceSpec, text: st
   const out: NodeRef[] = [];
   for (const id of Object.keys(spec.nodes)) {
     const label = nodeLabel(m, spec, id);
-    if (mentionsAny(text, [label === id ? undefined : label, identifierWords(id)]))
-      out.push({ id, label });
+    if (mentionsAny(text, nodeNames(m, spec, id))) out.push({ id, label });
   }
   return out;
 }
@@ -105,10 +93,10 @@ export function rescueRefusal(
     if (!comp) continue;
     for (const [prop, def] of Object.entries(comp.props)) {
       if (def.kind !== "enum" && def.kind !== "relativeDateRange") continue;
-      const propNames = names(m, def.label, prop);
+      const pNames = propNames(m, def, prop);
       const relevant =
-        mentionsAny(prompt, propNames) !== null ||
-        mentionsAny(about, propNames) !== null ||
+        mentionsAny(prompt, pNames) !== null ||
+        mentionsAny(about, pNames) !== null ||
         detailNode === id;
       if (!relevant) continue;
       const hits: { v: Value; name: string }[] = [];
@@ -143,13 +131,13 @@ export function rescueRefusal(
         if (item.hidden !== true) continue;
         const label = itemLabel(m, spec, def, item.key);
         const byWanted = wanted !== "" && normalizeText(identifierWords(item.key)) === wanted;
-        const named = mentionsAny(prompt, [label, identifierWords(item.key)]) !== null;
+        const named = mentionsAny(prompt, itemNames(m, spec, def, item.key)) !== null;
         if (!byWanted && !named) continue;
         const owner = nodeLabel(m, spec, id);
         // Only for a table the user (or the refusal) named, or the exact key the refusal says
         // is missing: "filter by summary" must not turn into "show the summary column".
         const ownerNamed =
-          detailNode === id || mentionsAny(prompt, [owner, identifierWords(id)]) !== null;
+          detailNode === id || mentionsAny(prompt, nodeNames(m, spec, id)) !== null;
         if (!byWanted && !ownerNamed) continue;
         showHits.push({
           op: { op: "set", node: id, path: [prop, item.key, "hidden"], value: false },
@@ -206,17 +194,22 @@ export function relevantOptions(
   if (refusal.detail?.node && spec.nodes[refusal.detail.node]) named.add(refusal.detail.node);
   const lines: string[] = [];
   const q = (s: string) => JSON.stringify(s);
+  const alsoFor = (def: CollectionDef | SlotDef, key: string) => {
+    const also = aliasList(def.kind === "slot" ? m.aliases?.[key] : def.keyAliases?.[key]);
+    return also.length ? ` (also ${also.map(q).join(", ")})` : "";
+  };
   for (const [id, node] of Object.entries(spec.nodes)) {
     const comp = m.components[node.component];
     if (!comp) continue;
     for (const [prop, def] of Object.entries(comp.props)) {
-      const propNamed = mentionsAny(text, names(m, def.label, prop)) !== null;
+      const propNamed = mentionsAny(text, propNames(m, def, prop)) !== null;
       if (named.size && !named.has(id) && !propNamed) continue;
       const where = `${q(id)} (${nodeLabel(m, spec, id)}).${prop}${def.label ? ` (${tx(def.label, L)})` : ""}`;
       if (def.kind === "enum" || def.kind === "relativeDateRange") {
         const vals = settingValues(def).map((v) => {
           const raw = def.kind === "enum" ? String(v) : JSON.stringify(v);
-          return `${raw} = ${q(formatValue(def, v, L))}`;
+          const also = def.kind === "enum" ? aliasList(def.valueAliases?.[String(v)]) : [];
+          return `${raw} = ${q(formatValue(def, v, L))}${also.length ? ` (also ${also.map(q).join(", ")})` : ""}`;
         });
         lines.push(
           `- set ${where}: ${vals.join(", ")}; now ${JSON.stringify(node.props[prop] ?? null)}`,
@@ -228,7 +221,7 @@ export function relevantOptions(
       } else if (def.kind === "collection" || def.kind === "slot") {
         const keys = listItems(node.props[prop]).map(
           (it) =>
-            `${it.key} = ${q(itemLabel(m, spec, def, it.key))}${it.hidden === true ? " (hidden)" : ""}`,
+            `${it.key} = ${q(itemLabel(m, spec, def, it.key))}${it.hidden === true ? " (hidden)" : ""}${alsoFor(def, it.key)}`,
         );
         if (keys.length) lines.push(`- items of ${where}: ${keys.join(", ")}`);
         if (def.kind === "slot" && def.insert.length)

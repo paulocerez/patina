@@ -97,6 +97,81 @@ These names appear in previews ("Move Appointments table before Revenue chart") 
 model map "the chart" to `revenue-chart`. Collection items take their names from the
 collection's own `labels`.
 
+**Label everything in your users' languages,** including enum values. Users write the word
+they see: a German user asks for "Heute", and a value labelled only `today` (or not at all)
+gets refused. `patina lint` (below) finds what's missing.
+
+### Aliases: your users' own words
+
+Labels are what users read; aliases are the other words they use. Patina matches prompts
+against both (the refusal guard, answers to "what can I …?") and lists aliases for the model:
+
+```ts
+defineSurface({
+  labels: { recentCalls: { de: "Letzte Anrufe", en: "Recent calls" } },
+  aliases: { recentCalls: { de: ["Anrufliste"], en: ["call log"] } }, // nodes
+  components: {
+    Overview: {
+      props: {
+        defaultDateRange: t.enum(["today", "last7days"], {
+          labels: { today: { de: "Heute", en: "Today" } },
+          aliases: ["Zeitraum", "date filter"], // the setting itself
+          valueAliases: { today: { de: ["Tagesansicht"] } }, // its values
+        }),
+      },
+    },
+    RecentCallsTable: {
+      props: {
+        columns: t.collection({
+          keys: ["contact", "summary"],
+          labels: { summary: { de: "Zusammenfassung", en: "Summary" } },
+          keyAliases: { summary: ["Anrufzusammenfassung", "Kurzzusammenfassung"] }, // items
+        }),
+      },
+    },
+  },
+  presets: {
+    "block.table": {
+      label: "Table",
+      aliases: ["Liste"],
+      node: {
+        /* … */
+      },
+    },
+  },
+});
+// Catalog fields: f.number({ label: "Duration", aliases: ["Anrufdauer", "call length"] })
+```
+
+Aliases can be one list for all languages or one per language. `defineSurface` rejects aliases
+for values, keys or nodes that don't exist, and `patina lint` flags an alias that names two
+things. Add the words you find in the request log: refused prompts usually name things in ways
+your labels don't.
+
+### Linting the manifest
+
+```sh
+npx patina lint src/patina/surfaces.ts --locale de,en          # warnings and tips
+npx patina lint src/patina/surfaces.ts --fail-on warning       # in CI
+```
+
+It loads the file (TypeScript through your project's `tsx`), finds every surface it exports and
+reports:
+
+| Rule                                                                         | Severity | What                                                                                                         |
+| ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `enum-value-label`                                                           | warning  | an enum value without a label in one of your users' languages (the "Heute" case)                             |
+| `prop-label`, `node-label`, `item-label`, `field-label`, `field-value-label` | warning  | the same for settings, page parts, list items, catalog fields and their values                               |
+| `hidden-unnamed`                                                             | warning  | a section that starts hidden and has no label: users can't ask for it                                        |
+| `alias-clash`                                                                | warning  | one word names two values or items                                                                           |
+| `sensitive-display`                                                          | info     | a `sensitive` field that isn't obviously personal data: if users see it in the app, use `privacy: "display"` |
+| `keys-from`                                                                  | info     | fixed columns that mirror a catalog source: `keysFrom` offers all of its fields                              |
+| `component-description`                                                      | info     | a component without a description for the model                                                              |
+
+Languages default to those your labels are written in; English needs no label when the ID reads
+well ("noShow" → "No show"). In a test: `expect(lintManifest(surface, { locales: ["de"] })
+.filter((f) => f.severity === "warning")).toEqual([])`.
+
 ## Presets: what users may add
 
 Users can't create arbitrary components. They can only insert **presets** you define, into

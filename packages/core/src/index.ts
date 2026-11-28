@@ -72,8 +72,9 @@ export type { ClarifyOption, RefusalInfo, Rescue } from "./guard.js";
 export { mentionedNodes, relevantOptions, rescueRefusal } from "./guard.js";
 export type { HistoryEntry, Layer, Resolved } from "./history.js";
 export { effectivePatches, headSeq, redoTarget, resolve, undoTarget } from "./history.js";
-export type { Locale, MessageKey, Text } from "./i18n.js";
+export type { Aliases, Locale, MessageKey, Text } from "./i18n.js";
 export {
+  aliasList,
   DEFAULT_LOCALE,
   listAnd,
   listOr,
@@ -84,6 +85,8 @@ export {
   SUPPORTED_LOCALES,
   tx,
 } from "./i18n.js";
+export type { LintFinding, LintOptions, LintSeverity } from "./lint.js";
+export { lintManifest, manifestLocales, renderLint } from "./lint.js";
 export type {
   ComponentDef,
   Manifest,
@@ -115,10 +118,12 @@ export {
   describeSources,
   describeType,
   describeView,
+  describeVocabulary,
   fromModelOutput,
   REFUSAL_CATEGORIES,
   randomUserKey,
 } from "./model.js";
+export { itemNames, nodeNames, propNames, valueNames } from "./names.js";
 export type {
   ErrorBody,
   HistoryRequest,

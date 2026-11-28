@@ -76,6 +76,8 @@ export const dashboard = defineSurface<DemoContext>({
     "revenue-chart": "Revenue chart",
     appointments: "Appointments table",
   },
+  // Other words users use (found in the request log): matched like labels, told to the model.
+  aliases: { appointments: ["schedule", "visit list"], "revenue-chart": ["sales chart"] },
   components: {
     DashboardLayout: {
       description: "The page. Sections in `main` render top to bottom.",
@@ -114,6 +116,7 @@ export const dashboard = defineSurface<DemoContext>({
         status: t.enum(["all", "scheduled", "completed", "cancelled", "noShow"], {
           label: "Default status filter",
           labels: { noShow: "No-show" },
+          valueAliases: { noShow: ["missed", "didn't show up"], cancelled: ["canceled"] },
         }),
       },
     },
@@ -132,6 +135,7 @@ export const dashboard = defineSurface<DemoContext>({
           // Also offer every other (non-sensitive) field the API returns, hidden by default.
           keysFrom: { catalog, source: "appointments" },
           labels: COLUMN_LABELS,
+          keyAliases: { patient: ["pet", "animal"], vet: ["doctor"] },
           reorder: true,
           hide: true,
           item: {
