@@ -233,3 +233,5 @@ pnpm eval --model offline   # eval set, free baseline; drop --model for Claude
 pnpm docs:api               # regenerate docs/reference
 pnpm pack:local             # tarballs for trying it in another app
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
